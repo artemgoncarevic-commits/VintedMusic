@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VintedMusic — сведение треков</title>
+<style>
+  :root{
+    --bg:#0a0612;
+    --bg2:#120a1f;
+    --panel:rgba(30,16,52,.55);
+    --violet:#a78bfa;
+    --violet-deep:#7c3aed;
+    --text:#e9e3f5;
+    --muted:#a79cc4;
+    --line:rgba(167,139,250,.22);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:linear-gradient(160deg,var(--bg) 0%,var(--bg2) 55%,#1a0f2e 100%);
+    color:var(--text);
+    font-family:"PT Sans",Arial,sans-serif;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  #snow{position:fixed;inset:0;z-index:0;pointer-events:none}
+  header,#garland,main,footer{position:relative;z-index:1}
+
+  header{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+    padding:20px clamp(16px,5vw,60px);
+    border-bottom:1px solid var(--line);
+    backdrop-filter:blur(4px);
+  }
+  .logo{font-size:20px;letter-spacing:.14em;text-transform:uppercase;color:var(--violet);font-weight:bold;white-space:nowrap}
+  .nav{display:flex;align-items:center;flex-wrap:wrap;gap:0 10px}
+  .nav a{color:var(--muted);text-decoration:none;margin-left:12px;font-size:15px;transition:color .25s}
+  .nav a:hover{color:var(--violet)}
+  .gar-btn{
+    background:none;border:1px solid var(--line);color:var(--muted);
+    border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:8px;font-family:inherit;
+    transition:border-color .25s,color .25s,opacity .25s;
+  }
+  .gar-btn:hover{border-color:var(--violet);color:var(--violet)}
+  .gar-btn svg{width:15px;height:15px;flex:none}
+  body.gar-off .gar-btn{opacity:.55}
+  @media(max-width:640px){
+    .nav a{margin-left:8px;font-size:14px}
+    .gar-btn{padding:6px 10px;font-size:13px}
+    .logo{font-size:17px}
+  }
+
+  /* гирлянда */
+  #garland{height:96px;pointer-events:none;transition:opacity .5s}
+  #garland svg{display:block;width:100%;height:96px}
+  body.gar-off #garland{opacity:0}
+  @keyframes twinkle{0%,100%{opacity:.45}50%{opacity:1}}
+  .bulb-glow{animation:twinkle 2.4s ease-in-out infinite}
+  .bulb-core{animation:twinkle 2.4s ease-in-out infinite}
+
+  .hero{max-width:760px;margin:0 auto;padding:clamp(50px,9vh,100px) 24px 70px;text-align:center}
+  .hero .tag{display:inline-block;border:1px solid var(--line);color:var(--violet);
+    border-radius:999px;padding:6px 18px;font-size:13px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:26px}
+  h1{font-size:clamp(34px,6vw,58px);line-height:1.15;font-weight:bold}
+  h1 span{color:var(--violet);text-shadow:0 0 28px rgba(124,58,237,.55)}
+  .hero p{margin:22px auto 0;max-width:540px;color:var(--muted);font-size:18px;line-height:1.6}
+  .hero .cta-row{margin-top:38px;display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+  .btn{
+    display:inline-block;padding:15px 34px;border-radius:12px;text-decoration:none;font-size:16px;font-weight:bold;
+    transition:transform .25s, box-shadow .25s, background .25s;
+  }
+  .btn-tg{
+    background:linear-gradient(135deg,var(--violet-deep),#5b21b6);color:#fff;
+    box-shadow:0 8px 30px rgba(124,58,237,.4);
+  }
+  .btn-tg:hover{transform:translateY(-3px);box-shadow:0 14px 40px rgba(124,58,237,.6)}
+  .btn-ghost{border:1px solid var(--line);color:var(--text)}
+  .btn-ghost:hover{border-color:var(--violet);color:var(--violet)}
+
+  section{max-width:1000px;margin:0 auto;padding:70px 24px}
+  .sec-title{font-size:clamp(26px,4vw,36px);text-align:center;margin-bottom:14px}
+  .sec-sub{text-align:center;color:var(--muted);max-width:520px;margin:0 auto 48px;line-height:1.6;font-size:16px}
+
+  .fade{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+  .fade.on{opacity:1;transform:none}
+
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:28px}
+  @media(max-width:760px){.cards{grid-template-columns:1fr}}
+
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:20px;
+    padding:38px 32px;backdrop-filter:blur(6px);
+    transition:transform .3s, border-color .3s, box-shadow .3s;
+  }
+  .card:hover{transform:translateY(-6px);border-color:var(--violet);box-shadow:0 18px 50px rgba(124,58,237,.25)}
+  .card h3{font-size:22px;margin-bottom:6px}
+  .card .num{color:var(--violet);font-size:13px;letter-spacing:.2em;text-transform:uppercase;display:block;margin-bottom:14px}
+  .card .price{font-size:34px;font-weight:bold;color:var(--text);margin:14px 0 4px}
+  .card .price small{font-size:16px;color:var(--muted);font-weight:normal}
+  .card .old{color:var(--muted);text-decoration:line-through;font-size:18px;margin-right:10px}
+  .card .note{color:var(--muted);font-size:15px;line-height:1.6;margin-top:14px}
+  .badge{
+    display:inline-block;background:rgba(124,58,237,.22);color:var(--violet);
+    border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-size:13px;margin-bottom:10px;
+  }
+  .card ul{list-style:none;margin-top:20px}
+  .card li{color:var(--muted);font-size:15px;padding:7px 0 7px 26px;position:relative;border-top:1px dashed rgba(167,139,250,.14)}
+  .card li::before{content:"";position:absolute;left:2px;top:14px;width:8px;height:8px;border-radius:50%;
+    background:var(--violet);opacity:.7}
+
+  .more{
+    margin-top:34px;text-align:center;color:var(--muted);font-size:16px;
+    border:1px dashed var(--line);border-radius:16px;padding:22px;
+  }
+  .more b{color:var(--violet)}
+
+  .order{text-align:center}
+  .order p{color:var(--muted);max-width:460px;margin:0 auto 34px;line-height:1.65;font-size:17px}
+  .big-tg{
+    display:inline-block;padding:18px 46px;border-radius:14px;text-decoration:none;
+    background:linear-gradient(135deg,var(--violet-deep),#4c1d95);color:#fff;font-size:18px;font-weight:bold;
+    box-shadow:0 10px 40px rgba(124,58,237,.45);transition:transform .25s, box-shadow .25s;
+  }
+  .big-tg:hover{transform:translateY(-4px);box-shadow:0 16px 55px rgba(124,58,237,.65)}
+
+  footer{border-top:1px solid var(--line);padding:30px 24px;text-align:center;color:var(--muted);font-size:14px}
+  footer a{color:var(--violet);text-decoration:none}
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none!important;animation:none!important}
+    .fade{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+
+<header>
+  <div class="logo">VintedMusic</div>
+  <nav class="nav">
+    <a href="#prices">Прайс</a>
+    <a href="#order">Связаться</a>
+    <button class="gar-btn" id="gar-toggle" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 18h6M10 21h4"/>
+        <path d="M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/>
+      </svg>
+      Гирлянда
+    </button>
+  </nav>
+</header>
+
+<div id="garland" aria-hidden="true"></div>
+
+<main>
+  <div class="hero">
+    <span class="tag">Аудио • сведение</span>
+    <h1>Ваш трек зазвучит<br><span>глубоко и чисто</span></h1>
+    <p>Сведение вокала и битов: тёплый низ, прозрачный верх и чистая громкость. Трек перестаёт звучать сырым — и начинает звучать как релиз.</p>
+    <div class="cta-row">
+      <a class="btn btn-tg" href="https://t.me/Qwqhyi" target="_blank" rel="noopener">Написать в Telegram</a>
+      <a class="btn btn-ghost" href="#prices">Посмотреть прайс</a>
+    </div>
+  </div>
+
+  <section id="prices">
+    <h2 class="sec-title fade">Прайс на сведение</h2>
+    <p class="sec-sub fade">Честные цены без скрытых доплат. Срок и детали обсуждаются лично в Telegram.</p>
+
+    <div class="cards">
+      <div class="card fade">
+        <span class="num">01</span>
+        <h3>Сведение 1 трека</h3>
+        <div class="price">от 1350 <small>до 2000 ₽</small></div>
+        <p class="note">Цена зависит от количества дорожек и сложности проекта. Финальную стоимость назову после того, как услышу материал.</p>
+        <ul>
+          <li>Баланс вокала и бита</li>
+          <li>Чистка и обработка вокала</li>
+          <li>Возврат файла в WAV</li>
+          <li>Правки после прослушивания</li>
+        </ul>
+      </div>
+
+      <div class="card fade">
+        <span class="badge">Новогодняя скидка</span>
+        <span class="num">02</span>
+        <h3>Сведение альбома — 4 трека</h3>
+        <div class="price"><span class="old">6777 ₽</span>5250 <small>₽</small></div>
+        <p class="note">Минимум 4 трека. Действует новогоднее предложение — успевайте до конца сезона.</p>
+        <ul>
+          <li>Единый звук всего релиза</li>
+          <li>Склейка и одинаковый тон альбома</li>
+          <li>Возврат всех треков в WAV</li>
+          <li>Правки по каждому треку</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="more fade">
+      Нужно <b>более 4 треков</b>? Цена обсуждается индивидуально — <a href="https://t.me/Qwqhyi" target="_blank" rel="noopener" style="color:var(--violet)">напишите в Telegram</a>, договоримся.
+    </div>
+  </section>
+
+  <section id="order" class="order">
+    <h2 class="sec-title fade">Как заказать</h2>
+    <p class="fade">Пришлите проект или stems в Telegram, скажите, что за релиз и в какие сроки. Отвечаю быстро — обычно в тот же день.</p>
+    <a class="big-tg fade" href="https://t.me/Qwqhyi" target="_blank" rel="noopener">Написать в Telegram → t.me/Qwqhyi</a>
+  </section>
+</main>
+
+<footer>
+  VintedMusic • <a href="https://t.me/Qwqhyi" target="_blank" rel="noopener">t.me/Qwqhyi</a>
+</footer>
+
+<script>
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- настоящие снежинки ---------- */
+  var c = document.getElementById('snow'), ctx = c.getContext('2d');
+  var W, H, flakes = [];
+  function size(){
+    W = c.width = window.innerWidth;
+    H = c.height = window.innerHeight;
+    flakes = [];
+    var n = Math.min(70, Math.max(28, Math.floor(W/22)));
+    for (var i=0;i<n;i++) flakes.push({
+      x: Math.random()*W, y: Math.random()*H,
+      r: 2.5 + Math.random()*6,
+      s: 0.25 + Math.random()*0.55,
+      d: Math.random()*2*Math.PI,
+      sway: 0.2 + Math.random()*0.5,
+      rot: Math.random()*2*Math.PI,
+      w: (Math.random()<.5?-1:1)*(0.004+Math.random()*0.012),
+      a: 0.3 + Math.random()*0.5
+    });
+  }
+  function drawFlake(x,y,r,rot,alpha){
+    ctx.save();
+    ctx.translate(x,y); ctx.rotate(rot);
+    ctx.strokeStyle = 'rgba(216,203,255,'+alpha+')';
+    ctx.lineWidth = Math.max(1, r*0.16);
+    ctx.lineCap = 'round';
+    for (var i=0;i<6;i++){
+      var a = i*Math.PI/3, ca = Math.cos(a), sa = Math.sin(a);
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(ca*r, sa*r); ctx.stroke();
+      var bp = [0.45, 0.75];
+      for (var j=0;j<bp.length;j++){
+        var dd = bp[j]*r, bl = r*0.3*(1.05-bp[j]);
+        for (var s=-1;s<=1;s+=2){
+          var ba = a + s*0.75;
+          ctx.beginPath();
+          ctx.moveTo(ca*dd, sa*dd);
+          ctx.lineTo(ca*dd + Math.cos(ba)*bl, sa*dd + Math.sin(ba)*bl);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.beginPath(); ctx.arc(0,0,Math.max(0.8,r*0.12),0,Math.PI*2);
+    ctx.fillStyle = 'rgba(216,203,255,'+alpha+')';
+    ctx.fill();
+    ctx.restore();
+  }
+  function frame(){
+    ctx.clearRect(0,0,W,H);
+    for (var i=0;i<flakes.length;i++){
+      var f = flakes[i];
+      f.y += f.s; f.d += f.sway; f.rot += f.w;
+      f.x += Math.sin(f.d)*0.35;
+      if (f.y > H+14){ f.y = -14; f.x = Math.random()*W; }
+      if (f.x < -14) f.x = W+14; else if (f.x > W+14) f.x = -14;
+      drawFlake(f.x, f.y, f.r, f.rot, f.a);
+    }
+    requestAnimationFrame(frame);
+  }
+  function paintOnce(){
+    ctx.clearRect(0,0,W,H);
+    for (var i=0;i<flakes.length;i++){ var f = flakes[i]; drawFlake(f.x,f.y,f.r,f.rot,f.a); }
+  }
+  size();
+  window.addEventListener('resize', size);
+  if (reduce) paintOnce(); else frame();
+
+  /* ---------- гирлянда ---------- */
+  var gar = document.getElementById('garland');
+  var COLORS = ['#a78bfa','#f472b6','#67e8f9','#fbbf24','#c4b5fd'];
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function el(name, attrs){
+    var e = document.createElementNS(SVGNS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function buildGarland(){
+    gar.innerHTML = '';
+    var Wg = window.innerWidth;
+    var svg = el('svg', {viewBox:'0 0 '+Wg+' 96', width:Wg, height:96, preserveAspectRatio:'none'});
+    var seg = Math.max(230, Math.min(380, Wg/4));
+    var n = Math.max(2, Math.ceil(Wg/seg));
+    var step = Wg/n, sag = 38;
+    var ci = Math.floor(Math.random()*COLORS.length);
+    for (var i=0;i<n;i++){
+      var x0 = i*step, x1 = (i+1)*step, cxp = x0+step/2;
+      svg.appendChild(el('path',{
+        d:'M'+x0+' 0 Q '+cxp+' '+(sag*2)+' '+x1+' 0',
+        fill:'none', stroke:'rgba(167,139,250,.35)', 'stroke-width':1.5
+      }));
+      var cnt = Math.max(3, Math.round(step/75));
+      for (var j=1;j<=cnt;j++){
+        var t = j/(cnt+1);
+        var bx = (1-t)*(1-t)*x0 + 2*(1-t)*t*cxp + t*t*x1;
+        var by = 2*(1-t)*t*(sag*2);
+        var color = COLORS[ci++ % COLORS.length];
+        svg.appendChild(el('line',{x1:bx,y1:by,x2:bx,y2:by+7,stroke:'rgba(167,139,250,.4)','stroke-width':1}));
+        var delay = -(Math.random()*3).toFixed(2);
+        var dur = (2+Math.random()*1.2).toFixed(2);
+        var glow = el('circle',{cx:bx,cy:by+14,r:10,fill:color,opacity:.28,class:'bulb-glow'});
+        glow.setAttribute('style','filter:drop-shadow(0 0 9px '+color+');animation-delay:'+delay+'s;animation-duration:'+dur+'s');
+        svg.appendChild(glow);
+        var core = el('circle',{cx:bx,cy:by+14,r:4.5,fill:color,class:'bulb-core'});
+        core.setAttribute('style','filter:drop-shadow(0 0 6px '+color+');animation-delay:'+delay+'s;animation-duration:'+dur+'s');
+        svg.appendChild(core);
+      }
+    }
+    gar.appendChild(svg);
+  }
+  buildGarland();
+  window.addEventListener('resize', buildGarland);
+
+  var btn = document.getElementById('gar-toggle');
+  btn.addEventListener('click', function(){
+    var off = document.body.classList.toggle('gar-off');
+    btn.setAttribute('aria-pressed', String(!off));
+  });
+
+  /* ---------- выплывание блоков ---------- */
+  var els = document.querySelectorAll('.fade');
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if (e.isIntersecting){ e.target.classList.add('on'); io.unobserve(e.target); }
+    });
+  }, {threshold: .15});
+  els.forEach(function(ee){ io.observe(ee); });
+})();
+</script>
+</body>
+</html>
